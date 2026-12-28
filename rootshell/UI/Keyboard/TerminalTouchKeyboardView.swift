@@ -353,7 +353,7 @@ final class TerminalTouchKeyboardView: UIView, KeyboardButtonDelegate, UIGesture
     /// terminal's colors, so its scrollback shows through wherever UIKit's keyboard
     /// backdrop lets it. The detached card keeps its own glass settings.
     var docksGlass: Bool {
-        toolbarUsesGlassBar && !isFloating && !UIAccessibility.isReduceTransparencyEnabled
+        toolbarUsesGlassBar && !isFloating && !isSeeThrough && !UIAccessibility.isReduceTransparencyEnabled
     }
 
     /// The toolbar row's band is left clear, with the glass bar's plate on it.
@@ -474,6 +474,10 @@ final class TerminalTouchKeyboardView: UIView, KeyboardButtonDelegate, UIGesture
     var onFloatingDragCancelled: (() -> Void)?
     var onFloatingNudge: ((CGPoint) -> Void)?
     private(set) var isFloating = false
+    /// Laid out as docked, but over the terminal: no backing, and faint keys.
+    var isSeeThrough = false {
+        didSet { if oldValue != isSeeThrough { updateAppearance() } }
+    }
     var floatingAvailableHeight: CGFloat = 1000 {
         didSet { if abs(oldValue - floatingAvailableHeight) > 0.5 { setNeedsLayout() } }
     }
@@ -1436,11 +1440,13 @@ final class TerminalTouchKeyboardView: UIView, KeyboardButtonDelegate, UIGesture
         // Docked, UIKit's own keyboard backdrop behind the input view is the glass;
         // another layer on it frosts the terminal twice. The detached card has none.
         floatingGlass.isHidden = !usesFloatingGlass || docksGlass
-        background.isHidden = usesFloatingGlass
+        background.isHidden = usesFloatingGlass || isSeeThrough
+        controlGlass.isHidden = hidesToolbar || isSeeThrough
+        alpha = isSeeThrough ? SettingsStore.shared.value(Settings.Keyboard.touchOpacity) : 1
         background.backgroundColor = palette?.background ?? TerminalTouchKeyboardAppearance.background
         // Paint the gaps around the glass toolbar too. A clear input root lets
         // UIKit's independently styled keyboard backdrop show through here.
-        backgroundColor = usesFloatingGlass || clearsToolbarBand ? .clear : containerBackgroundColor
+        backgroundColor = usesFloatingGlass || clearsToolbarBand || isSeeThrough ? .clear : containerBackgroundColor
         let tintOpacity = Model.floatingGlassTintOpacity(SettingsStore.shared.value(Settings.Keyboard.touchFloatingGlassTintOpacity))
         let nextGlassAppearance = GlassAppearance(
             toolbar: toolbar.resolvedColor(with: traitCollection),

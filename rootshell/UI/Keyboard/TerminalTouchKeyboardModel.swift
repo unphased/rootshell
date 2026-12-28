@@ -1285,6 +1285,12 @@ nonisolated enum TerminalTouchKeyboardModel {
                       y: available.minY + (available.height - size.height) * y, width: size.width, height: size.height)
     }
 
+    /// The see-through keyboard: docked size and place, but over the terminal.
+    static func seeThroughFrame(in region: CGRect, height: CGFloat) -> CGRect {
+        let height = min(max(0, height), max(0, region.height))
+        return CGRect(x: region.minX, y: region.maxY - height, width: region.width, height: height)
+    }
+
     /// Grow drawers upward while keeping the typing area and bottom edge fixed.
     /// Only move the bottom edge when the available region requires clamping.
     static func resizedFloatingFrame(_ frame: CGRect, height: CGFloat, in available: CGRect) -> CGRect {

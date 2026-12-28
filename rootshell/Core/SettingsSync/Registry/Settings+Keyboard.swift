@@ -108,6 +108,10 @@ nonisolated extension Settings {
         static let touchFloatingGlassTintOpacity = SettingKey(
             "terminalTouchKeyboardFloatingGlassTintOpacity", default: 0.25, group: .keyboard, policy: .localByDefault,
             configKey: "terminal-touch-keyboard-floating-glass-tint-opacity", range: 0...1, title: String(localized: "Detached Keyboard Tint Strength"))
+        /// Below 1, the keyboard lies faintly over a full-height terminal.
+        static let touchOpacity = SettingKey(
+            "terminalTouchKeyboardOpacity", default: 1.0, group: .keyboard, policy: .localByDefault,
+            configKey: "terminal-touch-keyboard-opacity", range: 0.1...1, title: String(localized: "Keyboard Opacity"))
         static let touchChooserPresented = SettingKey(
             "terminalTouchKeyboardChooserPresented", default: false, group: .keyboard, policy: .deviceOnly,
             title: String(localized: "Keyboard Chooser Presented"))
@@ -168,7 +172,7 @@ nonisolated extension Settings {
             touchHeight.erased, touchHeightDuoFront.erased, touchSplit.erased, touchGlyphs.erased, touchStyle.erased, touchThemeAware.erased, touchLetterPrediction.erased,
             touchSteampunkThemeAwareKeycaps.erased, touchGlassThemeKeys.erased, touchPhosphorColor.erased, touchNeonBrightness.erased, touchClickSound.erased,
             spaceCursorSpeed.erased, touchStatePerTab.erased, touchSystemFloating.erased, touchFloatingGlassStyle.erased, touchFloatingGlassTintOpacity.erased,
-            touchChooserPresented.erased,
+            touchOpacity.erased, touchChooserPresented.erased,
             useSystemKeyRepeat.erased, keyRepeat.erased, keyRepeatDelay.erased, keyRepeatInterval.erased,
             touchKeyRepeat.erased, touchKeyRepeatDelayScale.erased, touchKeyRepeatSpeed.erased,
         ]

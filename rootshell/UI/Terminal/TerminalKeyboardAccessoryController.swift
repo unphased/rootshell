@@ -369,6 +369,13 @@ final class TerminalKeyboardAccessoryController: NSObject {
     /// iPhone has no system floating keyboard, so it always detaches in the app.
     private static var systemFloatingSetting: Bool {
         UIDevice.current.userInterfaceIdiom == .pad && SettingsStore.shared.value(Settings.Keyboard.touchSystemFloating)
+            && !seeThroughSetting
+    }
+    private var touchSeeThrough = TerminalKeyboardAccessoryController.seeThroughSetting
+    /// UIKit's input window can't show the terminal beneath it, so a
+    /// see-through keyboard is always hosted in the app's own overlay.
+    private static var seeThroughSetting: Bool {
+        SettingsStore.shared.value(Settings.Keyboard.touchOpacity) < 1
     }
     private var touchStatePerTab = SettingsStore.shared.value(Settings.Keyboard.touchStatePerTab)
     private var floatingSyncScheduled = false
@@ -705,6 +712,7 @@ final class TerminalKeyboardAccessoryController: NSObject {
             return touchKeyboardInputView?.isNativeFloating == true ? .floating : .docked
         }
         if foldDocksTouchKeyboard { return .docked }
+        if touchSeeThrough { return .floating }
         return currentTouchKeyboardState.placement
     }
 
@@ -989,7 +997,8 @@ final class TerminalKeyboardAccessoryController: NSObject {
             keyboard.removeFromSuperview()
             keyboard.translatesAutoresizingMaskIntoConstraints = true
             keyboard.isHidden = true
-            keyboard.setFloating(true)
+            keyboard.isSeeThrough = touchSeeThrough
+            keyboard.setFloating(!touchSeeThrough)
             let overlay = TerminalFloatingKeyboardOverlay(keyboard: keyboard, state: currentTouchKeyboardState)
             // The overlay outlives this owner; route through the scope.
             overlay.isHostActive = { [weak scope] in
@@ -1131,11 +1140,15 @@ final class TerminalKeyboardAccessoryController: NSObject {
         let systemFloating = Self.systemFloatingSetting
         let perTab = SettingsStore.shared.value(Settings.Keyboard.touchStatePerTab)
         let enabledChanged = enabled != touchKeyboardEnabled
-        let changed = enabledChanged || systemFloating != touchSystemFloating || perTab != touchStatePerTab
+        let seeThrough = Self.seeThroughSetting
+        let seeThroughChanged = seeThrough != touchSeeThrough
+        let changed = enabledChanged || systemFloating != touchSystemFloating || perTab != touchStatePerTab || seeThroughChanged
         touchKeyboardEnabled = enabled
         touchSystemFloating = systemFloating
         touchStatePerTab = perTab
+        touchSeeThrough = seeThrough
         guard changed else { return }
+        if seeThroughChanged { dismissFloatingTouchKeyboard() }
         // A scope change copies the key request into the new state; end an
         // open one-shot first so the request it set isn't carried along.
         if endOwnOneShotIntent(), host?.keyboardIsFirstResponder == true {

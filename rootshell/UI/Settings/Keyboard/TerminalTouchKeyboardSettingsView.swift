@@ -14,6 +14,7 @@ struct TerminalTouchKeyboardSettingsView: View {
     @Environment(\.duoLayout) private var duoLayout
     @Setting(Settings.Keyboard.touchFloatingGlassStyle) private var floatingGlassStyle
     @Setting(Settings.Keyboard.touchFloatingGlassTintOpacity) private var floatingGlassTintOpacity
+    @Setting(Settings.Keyboard.touchOpacity) private var keyboardOpacity
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @State private var sample = ""
     @State private var previewHeight: CGFloat = 280
@@ -65,6 +66,7 @@ struct TerminalTouchKeyboardSettingsView: View {
             layoutSection
             typingSection
             effectSection
+            seeThroughSection
             detachedSection
             gesturesSection
         }
@@ -376,6 +378,29 @@ struct TerminalTouchKeyboardSettingsView: View {
             Text("Background Effect")
         } footer: {
             Text("Runs behind the keys, independent of the terminal’s effect. Areas that use the same effect share its settings.")
+        }
+    }
+
+    // MARK: - See-through keyboard
+
+    private var seeThroughSection: some View {
+        Section {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack {
+                    Text("Keyboard Opacity")
+                        .settingRow(Settings.Keyboard.touchOpacity)
+                    Spacer()
+                    Text(keyboardOpacity, format: .wholePercent)
+                        .foregroundStyle(.secondary)
+                        .monospacedDigit()
+                }
+                Slider(value: $keyboardOpacity, in: 0.1...1, step: 0.05) {
+                    Text("Keyboard Opacity")
+                }
+            }
+            .themedRow()
+        } footer: {
+            Text("Below 100%, the terminal keeps its full height and shows through the keys. Drag above the keyboard to scroll.")
         }
     }
 

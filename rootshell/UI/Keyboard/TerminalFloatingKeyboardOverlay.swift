@@ -296,6 +296,12 @@ final class TerminalFloatingKeyboardOverlay: UIView {
 
     override func layoutSubviews() {
         super.layoutSubviews()
+        if keyboard.isSeeThrough {
+            let region = TerminalKeyboardGeometry.inputRegion(inputRegion.map { convert($0, from: window) }, in: bounds)
+            keyboard.frame = TerminalTouchKeyboardModel.seeThroughFrame(
+                in: region, height: keyboard.intrinsicContentSize.height)
+            return
+        }
         guard available.width > 0, available.height > 0 else { return }
         keyboard.floatingAvailableHeight = available.height
         var frame = settledFrame(TerminalTouchKeyboardModel.floatingFrame(in: available,
@@ -326,7 +332,7 @@ final class TerminalFloatingKeyboardOverlay: UIView {
     }
 
     private func move(_ translation: CGPoint, ended: Bool) {
-        guard isHostActive?() == true else { return }
+        guard isHostActive?() == true, !keyboard.isSeeThrough else { return }
         if dragOrigin == nil { dragOrigin = keyboard.frame; keyboard.cancelInteraction(preservingModifiers: true) }
         guard let origin = dragOrigin else { return }
         let proposed = origin.offsetBy(dx: translation.x, dy: translation.y)
@@ -377,6 +383,7 @@ final class TerminalFloatingKeyboardOverlay: UIView {
             keyboard.onFloatingDragCancelled = nil
             keyboard.onFloatingNudge = nil
             keyboard.removeFromSuperview()
+            keyboard.isSeeThrough = false
         }
         removeFromSuperview()
     }

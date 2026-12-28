@@ -706,6 +706,12 @@ final class TerminalTouchKeyboardTests: XCTestCase {
         }
     }
 
+    func testSeeThroughFrameSpansTheBottomAndNeverLeavesTheRegion() {
+        let region = CGRect(x: 0, y: 100, width: 1024, height: 600)
+        XCTAssertEqual(Model.seeThroughFrame(in: region, height: 350), CGRect(x: 0, y: 350, width: 1024, height: 350))
+        XCTAssertEqual(Model.seeThroughFrame(in: region, height: 900), region)
+    }
+
     func testFloatingDragAnchorClampsAndSurvivesResize() {
         let available = CGRect(x: 12, y: 36, width: 1000, height: 700)
         let original = Model.floatingFrame(in: available, height: 252, anchor: CGPoint(x: 0.3, y: 0.8))
