@@ -294,3 +294,9 @@ struct RemoteAskpassPromptView: View {
         }
     }
 }
+
+extension RemoteAskpassPasswordList {
+    static let shared = RemoteAskpassPasswordList(
+        store: RemoteAskpassPasswordStore(accessGroup: AppIdentifiers.keychainAccessGroup)
+    )
+}

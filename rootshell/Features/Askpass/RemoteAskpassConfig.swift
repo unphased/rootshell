@@ -48,9 +48,3 @@ struct RemoteAskpassRequest: Identifiable, Sendable {
     /// Called once with the entered value, or nil when the user cancels.
     let completion: @Sendable (String?) -> Void
 }
-
-extension RemoteAskpassPasswordList {
-    static let shared = RemoteAskpassPasswordList(
-        store: RemoteAskpassPasswordStore(accessGroup: AppIdentifiers.keychainAccessGroup)
-    )
-}
