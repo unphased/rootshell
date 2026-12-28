@@ -33,7 +33,7 @@ struct PaneImageHost {
                   let block = context.controller.block(sessionID: context.sessionID, blockID: context.blockID), block.host == nil,
                   // Carried by a terminal's connection, or on this Mac.
                   owner !== terminal || (try? context.controller.fileTransfer())?.isLocalSocket == true else { return nil }
-            needles = ["ROOTPLEX_BLOCK_ID=\(rex.blockID)", "REX_BLOCK_ID=\(rex.blockID)"]
+            needles = ["ROOTPLEX_BLOCK_ID=\(rex.blockID)", "REX_BLOCK=\(rex.blockID)", "REX_BLOCK_ID=\(rex.blockID)"]
         } else if let tmux = terminal.tmuxPaneBinding {
             // Every server numbers its panes from zero. Its identity is `host:socket,pid,start`.
             let server = owner.tmuxController?.pushRouteServerIdentity.flatMap { identity in

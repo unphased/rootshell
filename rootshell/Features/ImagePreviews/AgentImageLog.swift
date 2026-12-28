@@ -173,11 +173,11 @@ sub has {
   my ($p, $n) = @_; $p->{env} //= env($p->{pid}); (my $e = $p->{env}) =~ tr/ /\0/;
   for (split /\n/, $n) { (my $v = $_) =~ tr/ /\0/; return 0 if index($e, "\0$v" . ($v =~ /,$/ ? '' : "\0")) < 0 } 1;
 }
-for my $n (@need) { @mine = grep { has($_, $n) && ($n !~ /^LC_/ || $_->{env} !~ /\0(?:ROOTPLEX|REX)_BLOCK_ID=/) } @procs; last if @mine }
+for my $n (@need) { @mine = grep { has($_, $n) && ($n !~ /^LC_/ || $_->{env} !~ /\0(?:ROOTPLEX_BLOCK_ID|REX_BLOCK(?:_ID)?)=/) } @procs; last if @mine }
 # These count from one again in every server.
 $unproven = 1 if $need[0] =~ /^TMUX_PANE=/ || $need[0] =~ /^HERDR_PANE_ID=/ && 1 < grep { m#(?:^|[\s/])herdr\s(?:.*\s)?server\b# } @ps;
 if (!@mine && $ENV{SSH_CONNECTION} && $need[0] =~ /^LC_/) {
-  @mine = grep { has($_, "SSH_CONNECTION=$ENV{SSH_CONNECTION}") && $_->{env} !~ /\0(?:LC_ROOTSHELL_PANE|ROOTPLEX_BLOCK_ID|REX_BLOCK_ID)=/ } @procs;
+  @mine = grep { has($_, "SSH_CONNECTION=$ENV{SSH_CONNECTION}") && $_->{env} !~ /\0(?:LC_ROOTSHELL_PANE|ROOTPLEX_BLOCK_ID|REX_BLOCK(?:_ID)?)=/ } @procs;
   $unproven = 1 if @mine > 1;
 }
 $unproven ||= grep { $need[0] =~ /^LC_/ && $_->{env} =~ /\0(?:TMUX|STY|ZELLIJ)=/ } @mine;
