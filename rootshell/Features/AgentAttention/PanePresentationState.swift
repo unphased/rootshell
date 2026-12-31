@@ -43,6 +43,9 @@ final class PanePresentationState {
     /// page's favicon or fallback globe/private icon).
     var paneMark: BrandMark?
 
+    /// The background a program set with OSC 11, for the minimaps.
+    var programBackground: UIColor?
+
     /// Detector-owned state. OSC progress is layered over this rather than
     /// replacing it, so clearing progress restores the exact prior card.
     var detectedAttentionStatus: AgentAttentionStatus?

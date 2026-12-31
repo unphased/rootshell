@@ -227,6 +227,11 @@ struct SidebarMetrics: Equatable {
         max(tabRowHeight, CGFloat(titleLineLimit) * lineHeight(titleSize) + lineHeight(subtitleSize) + 7)
     }
 
+    /// A split tab's one row when panes have none: its title over theirs.
+    var minimapRowHeight: CGFloat {
+        max(rowHeight, lineHeight(titleSize) + lineHeight(subtitleSize) + 10)
+    }
+
     /// Section headers sit `inset` shorter than a row, while a row has that to give.
     func sectionHeaderHeight(inset: CGFloat) -> CGFloat {
         max(rowHeight - inset, lineHeight(subtitleSize + 2) + 8)
@@ -381,6 +386,7 @@ struct VerticalTabSidebar: View {
     @Setting(Settings.Sidebar.density) private var density
     @Setting(Settings.Sidebar.agentRowStyle) private var agentRowStyle
     @Setting(Settings.Sidebar.rowLines) private var titleLines
+    @Setting(Settings.Sidebar.tabsOnly) private var tabsOnly
 
     @State private var showingAppearance = false
 
@@ -901,6 +907,11 @@ struct VerticalTabSidebar: View {
     private var headerToggleButtons: some View {
         headerButton(tabBarHidden ? "eye.slash" : "eye", help: "Show or hide the top tab bar") {
             NotificationCenter.default.post(name: .toggleTabBar, object: nil)
+        }
+
+        headerButton(tabsOnly ? "rectangle.split.2x1.fill" : "rectangle.split.2x1",
+                     help: tabsOnly ? "Show a row for each pane" : "Show only tabs") {
+            withAnimation(reduceMotion ? nil : .smooth(duration: 0.25)) { tabsOnly.toggle() }
         }
 
         headerButton("textformat.size", help: "Text size, button size and row layout") {
@@ -1565,6 +1576,7 @@ struct VerticalTabSidebar: View {
                     tmuxBadge: TmuxTabBadgeResolver.badge(for: row.tab, gatewayOwnerIDs: gatewayOwnerIDs),
                     attentionBadgesEnabled: attentionBadgesEnabled,
                     programIconsEnabled: programIconsEnabled,
+                    showsMinimap: tabsOnly && normalizedSearchFilter.isEmpty && !projectGroupingActive,
                     isHiddenKind: row.isHiddenKind,
                     isHighlighted: isHighlighted,
                     indentLevel: row.visualIndentLevel,
@@ -1795,6 +1807,7 @@ struct VerticalTabSidebar: View {
                     tmuxBadge: TmuxTabBadgeResolver.badge(for: row.tab, gatewayOwnerIDs: gatewayOwnerIDs),
                     attentionBadgesEnabled: attentionBadgesEnabled,
                     programIconsEnabled: programIconsEnabled,
+                    showsMinimap: tabsOnly && normalizedSearchFilter.isEmpty && !projectGroupingActive,
                     isHiddenKind: row.isHiddenKind,
                     isHighlighted: false,
                     indentLevel: row.visualIndentLevel,
@@ -3121,6 +3134,11 @@ struct VerticalTabSidebar: View {
             let gatewayPane: UUID?
             switch row.kind {
             case .flat, .windowRow:
+                // A search still lists the panes it finds.
+                if tabsOnly, normalizedSearchFilter.isEmpty {
+                    result.append(row)
+                    continue
+                }
                 gatewayPane = nil
             case .gatewayHeader(false, _, let owner)
                 where row.tab.serverGateway != nil && row.tab.hostModel === tabsModel:
@@ -3831,6 +3849,7 @@ private struct SidebarTabRowItem: View, Equatable {
     let tmuxBadge: TmuxTabBadge?
     let attentionBadgesEnabled: Bool
     let programIconsEnabled: Bool
+    let showsMinimap: Bool
     let isHiddenKind: Bool
     let isHighlighted: Bool
     let indentLevel: Int
@@ -3848,6 +3867,7 @@ private struct SidebarTabRowItem: View, Equatable {
             && lhs.tmuxBadge == rhs.tmuxBadge
             && lhs.attentionBadgesEnabled == rhs.attentionBadgesEnabled
             && lhs.programIconsEnabled == rhs.programIconsEnabled
+            && lhs.showsMinimap == rhs.showsMinimap
             && lhs.isHiddenKind == rhs.isHiddenKind
             && lhs.isHighlighted == rhs.isHighlighted
             && lhs.indentLevel == rhs.indentLevel
@@ -3863,13 +3883,14 @@ private struct SidebarTabRowItem: View, Equatable {
         let paneCount = tab.splitTree.count
         // Hidden window rows get no pane cards, so they keep the full row.
         let isSplit = paneCount > 1 && !isHiddenKind
-        let isSelected = !isHiddenKind && tab.isSelectedInWindow && paneCount <= 1
+        let minimap = isSplit && showsMinimap
+        let isSelected = !isHiddenKind && tab.isSelectedInWindow && (paneCount <= 1 || minimap)
         let solePane = paneCount == 1 ? tab.splitTree.first : nil
         let agentRow: AgentRowState? = attentionBadgesEnabled ? solePane?.presentation.agentRow : nil
         let focusedPresentation = isSplit ? nil : (tab.focusedPane ?? tab.splitTree.first)?.presentation
         let headerName = isSplit ? Self.splitHeaderName(for: tab) : nil
         SidebarTabRow(
-            title: isSplit ? headerName ?? String(localized: "\(paneCount) panes") : tab.title,
+            title: isSplit ? headerName ?? (minimap ? tab.title : String(localized: "\(paneCount) panes")) : tab.title,
             terminalAddress: tab.herdrCoreAddress,
             roamProtocol: tab.activeRoamProtocol,
             tmuxBadge: tmuxBadge,
@@ -3883,6 +3904,10 @@ private struct SidebarTabRowItem: View, Equatable {
             // The agent's own pane's project, not the focused pane's. (id=agent-project)
             contextLine: agentRow?.project,
             splitPaneCount: isSplit ? paneCount : nil,
+            minimapTab: minimap ? tab : nil,
+            paneTitles: minimap ? Self.paneTitles(of: tab, besides: headerName == nil ? tab.focusedPane : nil) : nil,
+            showsPaneStatus: attentionBadgesEnabled,
+            hasUnreadPane: minimap && attentionBadgesEnabled && tab.splitTree.contains { $0.presentation.agentRow?.unread == true },
             isSelected: isSelected,
             isHighlighted: isHighlighted,
             indentLevel: indentLevel,
@@ -3899,6 +3924,10 @@ private struct SidebarTabRowItem: View, Equatable {
             previewAnchors: previewAnchors
         )
         .refreshPaneMenuOnTouch(on: tab)
+    }
+
+    private static func paneTitles(of tab: TabModel, besides focused: SplitPaneView?) -> String {
+        tab.splitTree.filter { $0 !== focused }.map(\.presentation.title).joined(separator: " · ")
     }
 
     /// A name the tab holds apart from its panes' titles, which the cards
@@ -4320,6 +4349,11 @@ struct SidebarTabRow: View {
     var contextLine: AgentProjectIdentity? = nil
     /// Non-nil makes a split tab's slim header; its pane cards carry the titles.
     var splitPaneCount: Int? = nil
+    /// Set where a split tab's panes have no rows: draws them beside the title.
+    var minimapTab: TabModel? = nil
+    var paneTitles: String? = nil
+    var showsPaneStatus = true
+    var hasUnreadPane = false
     let isSelected: Bool
     var isHighlighted: Bool = false
     var indentLevel: Int = 0
@@ -4341,7 +4375,9 @@ struct SidebarTabRow: View {
     var body: some View {
         let labels = labels
         return Group {
-            if let agentRow, metrics.agentRowStyle == .card {
+            if let minimapTab {
+                minimapLine(minimapTab, labels)
+            } else if let agentRow, metrics.agentRowStyle == .card {
                 VStack(alignment: .leading, spacing: 2) {
                     agentStatusLine(agentRow, labels)
                         .opacity(recedingOpacity)
@@ -4468,8 +4504,27 @@ struct SidebarTabRow: View {
     }
 
     private var rowHeight: CGFloat {
+        if minimapTab != nil { return metrics.minimapRowHeight }
         if splitPaneCount != nil { return metrics.sectionHeaderHeight(inset: 10) }
         return agentRow != nil ? metrics.agentRowHeight : metrics.tabRowHeight
+    }
+
+    private func minimapLine(_ tab: TabModel, _ labels: ThemeContrast.Labels?) -> some View {
+        HStack(spacing: metrics.rowItemSpacing) {
+            PaneMinimap(tab: tab, height: metrics.minimapRowHeight - 6, showsStatus: showsPaneStatus, accentTint: accentTint)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(title)
+                    .font(.system(size: metrics.titleSize, weight: isSelected || hasUnreadPane ? .semibold : .regular))
+                    .foregroundColor(labels?.primary ?? .primary)
+                Text(paneTitles ?? "")
+                    .font(.system(size: metrics.subtitleSize))
+                    .foregroundColor(labels?.detail ?? .secondary)
+            }
+            .lineLimit(1)
+            .accessibilityElement(children: .combine)
+            Spacer(minLength: 0)
+            trailingAccessories
+        }
     }
 
     private func mainLine(_ labels: ThemeContrast.Labels?) -> some View {
@@ -4534,23 +4589,28 @@ struct SidebarTabRow: View {
                 Spacer(minLength: 0)
             }
 
-            if let hint = shortcutHint {
-                SidebarShortcutHint(text: hint, metrics: metrics)
-                    .opacity(recedingOpacity)
-            }
-
-            if showsCloseButton {
-                SidebarRowCloseButton(
-                    isCloseHovered: $isCloseHovered,
-                    iconSize: metrics.closeIconSize,
-                    target: metrics.rowButtonTarget,
-                    action: onClose
-                )
-                .opacity(recedingOpacity)
-                .frame(width: metrics.trailingAccessoryWidth, alignment: .center)
-            }
+            trailingAccessories
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    @ViewBuilder
+    private var trailingAccessories: some View {
+        if let hint = shortcutHint {
+            SidebarShortcutHint(text: hint, metrics: metrics)
+                .opacity(recedingOpacity)
+        }
+
+        if showsCloseButton {
+            SidebarRowCloseButton(
+                isCloseHovered: $isCloseHovered,
+                iconSize: metrics.closeIconSize,
+                target: metrics.rowButtonTarget,
+                action: onClose
+            )
+            .opacity(recedingOpacity)
+            .frame(width: metrics.trailingAccessoryWidth, alignment: .center)
+        }
     }
 
     /// Unread work reads bolder even when unselected (t3code).

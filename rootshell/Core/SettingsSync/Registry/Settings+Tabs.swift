@@ -244,6 +244,11 @@ nonisolated extension Settings {
             "tabSidebarAgentRowStyle", default: SidebarAgentRowStyle.card, group: .sidebar, policy: .localByDefault,
             configKey: "tab-sidebar-agent-rows",
             title: String(localized: "Sidebar Agent Rows", comment: "Setting title"))
+        /// Split tabs show a minimap in one row instead of a row per pane.
+        static let tabsOnly = SettingKey(
+            "tabSidebarTabsOnly", default: false, group: .sidebar, policy: .localByDefault,
+            configKey: "tab-sidebar-tabs-only",
+            title: String(localized: "Sidebar Shows Only Tabs", comment: "Setting title"))
         static let pinned = SettingKey(
             "tabSidebarPinned", default: false, group: .sidebar, policy: .localByDefault,
             configKey: "tab-sidebar-pinned",
@@ -264,7 +269,7 @@ nonisolated extension Settings {
 
         static let all: [AnySettingDefinition] = [
             autoHideOnSelect.erased, rowLines.erased, textSize.erased, buttonSize.erased, density.erased, agentRowStyle.erased,
-            pinned.erased, translucent.erased,
+            tabsOnly.erased, pinned.erased, translucent.erased,
             dockedWidth.erased, collapsedGateways.erased, collapsedGroups.erased,
         ]
     }

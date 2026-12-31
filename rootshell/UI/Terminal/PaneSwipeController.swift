@@ -207,21 +207,7 @@ private final class PaneSwipeMinimapView: UIVisualEffectView {
         let map = CGRect(x: padding, y: padding,
                          width: max(hostSize.width * scale, 44), height: max(hostSize.height * scale, 44))
 
-        // The split ratios, not the panes' frames: a zoom hides the others.
-        var frames: [(pane: SplitPaneView, frame: CGRect, floats: Bool)] = []
-        func add(_ node: SplitTree<SplitPaneView>.Node, in area: CGRect, floats: Bool) {
-            for slot in node.spatial(within: area.size).slots {
-                guard case .leaf(let pane) = slot.node else { continue }
-                let frame = PaneSwipeMotion.miniature(
-                    of: slot.bounds.offsetBy(dx: area.minX, dy: area.minY), in: hostSize, map: map)
-                frames.append((pane, frame, floats))
-            }
-        }
-        let area = CGRect(origin: .zero, size: hostSize)
-        if let root = tree.root { add(root, in: area, floats: false) }
-        for layer in tree.floating {
-            add(layer.node, in: SplitTreeHostingView.floatingFrame(layer.frame, in: area), floats: true)
-        }
+        let frames = tree.minimapPanes(hostSize: hostSize, map: map)
         from = frames.first { $0.pane === source }?.frame ?? map
         to = frames.first { $0.pane === target }?.frame ?? from
 
@@ -245,9 +231,12 @@ private final class PaneSwipeMinimapView: UIVisualEffectView {
 
         for item in frames {
             let view = UIView(frame: item.frame)
-            view.backgroundColor = item.floats ? .secondarySystemBackground : .label.withAlphaComponent(0.16)
+            let programBackground = item.pane.presentation.programBackground
+            view.backgroundColor = programBackground
+                ?? (item.floats ? .secondarySystemBackground : .label.withAlphaComponent(0.16))
             view.layer.cornerRadius = 4
-            if item.floats {
+            // A color close to the glass behind it still needs an edge.
+            if item.floats || programBackground != nil {
                 view.layer.borderWidth = 1
                 view.layer.borderColor = UIColor.label.withAlphaComponent(0.3)
                     .resolvedColor(with: traits).cgColor
