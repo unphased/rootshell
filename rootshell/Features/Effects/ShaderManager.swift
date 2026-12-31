@@ -8,6 +8,7 @@
 import Foundation
 import Observation
 import os
+import RootshellEffects
 
 @MainActor
 @Observable
@@ -21,12 +22,10 @@ class ShaderManager {
     struct CustomShader: Codable, Identifiable, Equatable {
         let id: UUID
         var name: String
-        let filename: String
+        var filename: String
         let importDate: Date
-
-        static func == (lhs: CustomShader, rhs: CustomShader) -> Bool {
-            lhs.id == rhs.id
-        }
+        /// Seconds to play when a pane gains focus. nil runs all the time.
+        var focusDuration: Double?
     }
 
     enum AnimationMode: String, Codable, CaseIterable {
@@ -151,18 +150,71 @@ class ShaderManager {
         return shader
     }
 
+    /// The source of a custom shader, for editing
+    func source(of shader: CustomShader) -> String? {
+        try? String(contentsOf: documentsPathForCustomShader(shader.filename), encoding: .utf8)
+    }
+
+    /// Saves an edited shader, or adds a new one and turns it on.
+    /// Every save uses a new file: terminals only reload a shader when its path changes.
+    func saveShader(id: UUID?, name: String, source: String, focusDuration: Double?) throws {
+        _ = customShadersDirectory
+        let filename = "\(UUID().uuidString)_shader.glsl"
+        // The keyboard turns "i--" into a dash.
+        try source.replacingOccurrences(of: "\u{2014}", with: "--")
+            .write(to: documentsPathForCustomShader(filename), atomically: true, encoding: .utf8)
+
+        if let index = customShaders.firstIndex(where: { $0.id == id }) {
+            var shader = customShaders[index]
+            removeFiles(of: shader)
+            shader.name = name
+            shader.filename = filename
+            shader.focusDuration = focusDuration
+            customShaders[index] = shader
+            notifyConfigChanged()
+        } else {
+            let shader = CustomShader(id: UUID(), name: name, filename: filename,
+                                      importDate: Date(), focusDuration: focusDuration)
+            customShaders.append(shader)
+            enabledCustomShaderIDs.insert(shader.id)
+        }
+    }
+
+    private func focusPath(of shader: CustomShader) -> URL {
+        documentsPathForCustomShader("focus_" + shader.filename)
+    }
+
+    private func removeFiles(of shader: CustomShader) {
+        try? FileManager.default.removeItem(at: documentsPathForCustomShader(shader.filename))
+        try? FileManager.default.removeItem(at: focusPath(of: shader))
+    }
+
+    /// The file the renderer loads: the shader itself, or its play-on-focus version.
+    private func rendererPath(of shader: CustomShader) -> URL {
+        guard let duration = shader.focusDuration, let source = source(of: shader) else {
+            return documentsPathForCustomShader(shader.filename)
+        }
+        let path = focusPath(of: shader)
+        if !FileManager.default.fileExists(atPath: path.path) {
+            do {
+                try FocusShader.wrap(source, duration: duration).write(to: path, atomically: true, encoding: .utf8)
+            } catch {
+                Self.logger.error("Could not write focus shader: \(error.localizedDescription)")
+            }
+        }
+        return path
+    }
+
     /// Deletes a custom shader
     func deleteCustomShader(id: UUID) {
         guard let index = customShaders.firstIndex(where: { $0.id == id }) else { return }
 
         let shader = customShaders[index]
-        let fileURL = documentsPathForCustomShader(shader.filename)
 
         // Remove from enabled set
         enabledCustomShaderIDs.remove(id)
 
-        // Delete the file
-        try? FileManager.default.removeItem(at: fileURL)
+        removeFiles(of: shader)
 
         // Remove from list
         customShaders.remove(at: index)
@@ -184,7 +236,7 @@ class ShaderManager {
 
         // Add enabled custom shaders
         for shader in customShaders where enabledCustomShaderIDs.contains(shader.id) {
-            let path = documentsPathForCustomShader(shader.filename)
+            let path = rendererPath(of: shader)
             if FileManager.default.fileExists(atPath: path.path) {
                 lines.append("custom-shader = \(path.path)")
                 Self.logger.info("Added custom shader: \(shader.filename) at \(path.path)")

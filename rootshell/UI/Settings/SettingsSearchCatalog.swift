@@ -906,6 +906,8 @@ struct SettingsSearchEntry: Identifiable, Hashable {
             // MARK: Custom Shaders
             row("shader-import", String(localized: "Import Shader"), in: .customShaders, icon: "square.and.arrow.down",
                 keywords: ["glsl", "shadertoy", "metal", "import"]),
+            row("shader-new", String(localized: "New Shader"), in: .customShaders, icon: "plus",
+                keywords: ["glsl", "shadertoy", "paste", "edit", "pane focus"]),
             row("shader-animation", String(localized: "Shader Animation"), in: .customShaders,
                 keywords: ["animation", "pause", "motion"]),
 

@@ -12,6 +12,7 @@ struct ShaderSettingsView: View {
     @Bindable private var shaderManager = ShaderManager.shared
     @State private var showingFilePicker = false
     @State private var showingImportNameSheet = false
+    @State private var editing: ShaderEditorView.Draft?
     @State private var pendingImportURL: URL?
     @State private var importName = ""
     @State private var showingError = false
@@ -24,18 +25,35 @@ struct ShaderSettingsView: View {
             // Custom shaders section
             Section {
                 ForEach(shaderManager.customShaders) { shader in
-                    Toggle(isOn: customBinding(for: shader)) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(shader.name)
-                            Text(shader.filename.components(separatedBy: "_").dropFirst().joined(separator: "_"))
-                                .font(.caption)
-                                .foregroundColor(.secondary)
-                                .lineLimit(1)
+                    HStack {
+                        Button {
+                            editing = .init(shader: shader, source: shaderManager.source(of: shader) ?? "")
+                        } label: {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(shader.name)
+                                Text(shader.focusDuration == nil ? "Always On" : "On Pane Focus")
+                                    .font(.caption)
+                                    .foregroundColor(.secondary)
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .contentShape(Rectangle())
                         }
+                        .buttonStyle(.plain)
+                        .accessibilityHint("Edit Shader")
+
+                        Toggle(shader.name, isOn: customBinding(for: shader))
+                            .labelsHidden()
                     }
                     .themedRow()
                 }
                 .onDelete(perform: deleteCustomShaders)
+
+                Button {
+                    editing = .init()
+                } label: {
+                    Label("New Shader...", systemImage: "plus")
+                }
+                .themedRow()
 
                 Button {
                     showingFilePicker = true
@@ -44,9 +62,9 @@ struct ShaderSettingsView: View {
                 }
                 .themedRow()
             } header: {
-                Text("Imported Shaders")
+                Text("Your Shaders")
             } footer: {
-                Text("Import your own Shadertoy-compatible GLSL shaders. Configure cursor effects in Cursor settings.")
+                Text("Paste a shader from Shadertoy or import a GLSL file. Tap a shader to edit it or play it only when a pane gains focus. Configure cursor effects in Cursor settings.")
             }
 
             // Animation mode section (only shown if shaders are active)
@@ -80,6 +98,10 @@ struct ShaderSettingsView: View {
         }
         .sheet(isPresented: $showingImportNameSheet) {
             importNameSheet
+                .themedSubSheet(sheetThemeColors)
+        }
+        .sheet(item: $editing) { draft in
+            ShaderEditorView(draft: draft)
                 .themedSubSheet(sheetThemeColors)
         }
         .alert("Import Error", isPresented: $showingError) {
