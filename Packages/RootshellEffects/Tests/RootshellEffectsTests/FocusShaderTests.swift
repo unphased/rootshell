@@ -15,6 +15,12 @@ struct FocusShaderTests {
         #expect(FocusShader.wrap(shadertoy, duration: 0.5).contains("#define iTime (iTime - iTimeFocus)"))
     }
 
+    @Test func theCursorClockIsOnlyShiftedWhenUsed() {
+        #expect(!FocusShader.wrap(shadertoy, duration: 0.5).contains("iTimeCursorChange"))
+        let cursor = "float age() { return iTime - iTimeCursorChange; }\n" + shadertoy
+        #expect(FocusShader.wrap(cursor, duration: 0.5).contains("#define iTimeCursorChange (iTimeCursorChange - iTimeFocus)"))
+    }
+
     @Test func shadersThatKnowAboutFocusKeepTheirClock() {
         let source = "void mainImage(out vec4 c, in vec2 p) { c = vec4(iTime - iTimeFocus); }"
         #expect(!FocusShader.wrap(source, duration: 0.5).contains("#define iTime "))

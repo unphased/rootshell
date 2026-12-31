@@ -15,10 +15,11 @@ public nonisolated enum FocusShader {
         guard !source.hasPrefix(marker + "\n") else { return source }
         // A shader that reads iTimeFocus already works out its own time.
         let knowsFocus = source.contains("iTimeFocus")
-        let clock = knowsFocus ? "" : """
-        #define iTime (iTime - iTimeFocus)
-        #define iTimeCursorChange (iTimeCursorChange - iTimeFocus)
-        """
+        var clock = knowsFocus ? "" : "#define iTime (iTime - iTimeFocus)"
+        // Only when used: merely naming it makes older renderers wait for the cursor.
+        if !knowsFocus, source.contains("iTimeCursorChange") {
+            clock += "\n#define iTimeCursorChange (iTimeCursorChange - iTimeFocus)"
+        }
         let seconds = String(format: "%.3f", locale: Locale(identifier: "en_US_POSIX"), duration)
         return """
         \(marker)

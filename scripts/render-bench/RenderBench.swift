@@ -23,6 +23,8 @@ struct Options {
     var label = ""
     /// Extra GhosttyKit config lines, such as "cursor-line = true".
     var config: [String] = []
+    /// Focus a resting pane instead of running scenarios, and count frames.
+    var focusProbe = false
 
     init(arguments: [String]) {
         var it = arguments.dropFirst().makeIterator()
@@ -42,6 +44,7 @@ struct Options {
             case "--font-size": fontSize = Double(it.next() ?? "") ?? fontSize
             case "--label": label = it.next() ?? ""
             case "--config": if let line = it.next() { config.append(line) }
+            case "--focus-probe": focusProbe = true
             default: break
             }
         }
@@ -655,7 +658,8 @@ final class BenchViewController: UIViewController {
         ghostty_app_set_focus(app, true)
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { [self] in
             Task { @MainActor in
-                for name in options.scenarios {
+                if options.focusProbe { await probeFocus() }
+                for name in options.focusProbe ? [] : options.scenarios {
                     guard let scenario = Scenario.named(name) else {
                         print("BENCH-ERROR unknown scenario \(name)")
                         continue
@@ -693,6 +697,28 @@ final class BenchViewController: UIViewController {
 
     private func sleep(_ seconds: Double) async {
         try? await Task.sleep(nanoseconds: UInt64(seconds * 1e9))
+    }
+
+    /// Focuses the first pane twice. `during` covers the second after each
+    /// focus gain, `after` the two seconds that follow, when nothing should draw.
+    private func probeFocus() async {
+        guard let pane = panes.first, let surface = pane.surface else { return }
+        pane.write("\u{1b}c" + (1...30).map { "line \($0) the quick brown fox jumps over the lazy dog\r\n" }.joined())
+        for gain in 1...2 {
+            ghostty_surface_set_focus(surface, false)
+            await sleep(1.5)
+            let before = sumStats()
+            ghostty_surface_set_focus(surface, true)
+            await sleep(1)
+            let during = sumStats()
+            await sleep(2)
+            let after = sumStats()
+            func count(_ key: String, _ a: [String: UInt64], _ b: [String: UInt64]) -> UInt64 { b[key, default: 0] &- a[key, default: 0] }
+            print("BENCH {\"scenario\":\"focus\",\"label\":\"\(options.label)\",\"gain\":\(gain),"
+                + "\"frames_during\":\(count("frames", before, during)),\"frames_after\":\(count("frames", during, after)),"
+                + "\"ticks_after\":\(count("link_ticks", during, after))}")
+            fflush(stdout)
+        }
     }
 
     private func run(_ scenario: Scenario) async {

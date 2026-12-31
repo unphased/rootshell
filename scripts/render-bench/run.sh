@@ -13,6 +13,7 @@
 #   --flags N           ghostty_render_debug_set_flags bits (see ghostty.h)
 #   --opacity X         background-opacity
 #   --contrast          enable color-preserving text contrast
+#   --focus-probe       count frames during and after a pane gains focus
 #   --blending MODE     native (default), linear, or linear-corrected
 #   --config LINE       extra config line, such as "cursor-line = true"
 #
@@ -40,7 +41,7 @@ while [[ $# -gt 0 ]]; do
         --device) DEVICE="$2"; shift 2 ;;
         --label) LABEL="$2"; shift 2 ;;
         --keep) KEEP=true; shift ;;
-        -h|--help) sed -n '2,20p' "$0"; exit 0 ;;
+        -h|--help) sed -n '2,21p' "$0"; exit 0 ;;
         --) shift; BENCH_ARGS=("$@"); break ;;
         *) echo "ERROR: unknown option: $1" >&2; exit 1 ;;
     esac
@@ -128,4 +129,5 @@ if [[ "$BOOTED_HERE" == true && "$KEEP" == false ]]; then
     xcrun simctl shutdown "$UDID"
 fi
 
+if [[ " ${BENCH_ARGS[*]:-} " == *" --focus-probe "* ]]; then cat "$RESULTS"; exit 0; fi
 "$SCRIPT_DIR/compare.sh" "$LABEL"
