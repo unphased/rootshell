@@ -967,7 +967,7 @@ struct WindowPanesSettingsView: View {
                         Text("Pane Focus Effects")
                             .settingRow(Settings.Shaders.paneFocusEffect)
                         Spacer()
-                        Text(paneFocusEffect.title)
+                        Text(ShaderManager.shared.focusShader?.name ?? paneFocusEffect.title)
                             .themedForeground(.secondary)
                             .font(.subheadline)
                     }

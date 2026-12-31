@@ -83,6 +83,42 @@ class ShaderManager {
         SettingsRefreshHub.shared.register(keys: [Settings.Shaders.animationMode.name]) { [weak self] keys in
             self?.reload(keys: keys)
         }
+        let changes = SettingsStore.shared.changes()
+        Task { [weak self] in
+            // Both could be on from before they shared one choice.
+            if let shader = self?.focusShader { self?.setEnabled(shader.id, true) }
+            for await change in changes where change.contains(Settings.Shaders.paneFocusEffect.name) {
+                if SettingsStore.shared.get(Settings.Shaders.paneFocusEffect) != .off { self?.turnOffFocusShaders() }
+            }
+        }
+    }
+
+    // MARK: - Pane Focus
+
+    // A focus shader and a built-in pane focus effect would play over each
+    // other, so turning on either one turns off the other.
+
+    var focusShaders: [CustomShader] { customShaders.filter { $0.focusDuration != nil } }
+
+    /// The shader that plays when a pane gains focus, if one is on.
+    var focusShader: CustomShader? { focusShaders.first { enabledCustomShaderIDs.contains($0.id) } }
+
+    func setEnabled(_ id: UUID, _ enabled: Bool) {
+        guard enabled else {
+            enabledCustomShaderIDs.remove(id)
+            return
+        }
+        let focusIDs = Set(focusShaders.map(\.id))
+        if focusIDs.contains(id), SettingsStore.shared.get(Settings.Shaders.paneFocusEffect) != .off {
+            SettingsStore.shared.set(Settings.Shaders.paneFocusEffect, .off)
+        }
+        let result = FocusShader.enabling(id, in: enabledCustomShaderIDs, focusShaders: focusIDs)
+        if result != enabledCustomShaderIDs { enabledCustomShaderIDs = result }
+    }
+
+    func turnOffFocusShaders() {
+        guard focusShader != nil else { return }
+        enabledCustomShaderIDs.subtract(focusShaders.map(\.id))
     }
 
     private func reload(keys: Set<String>) {
@@ -171,12 +207,13 @@ class ShaderManager {
             shader.filename = filename
             shader.focusDuration = focusDuration
             customShaders[index] = shader
+            if enabledCustomShaderIDs.contains(shader.id) { setEnabled(shader.id, true) }
             notifyConfigChanged()
         } else {
             let shader = CustomShader(id: UUID(), name: name, filename: filename,
                                       importDate: Date(), focusDuration: focusDuration)
             customShaders.append(shader)
-            enabledCustomShaderIDs.insert(shader.id)
+            setEnabled(shader.id, true)
         }
     }
 

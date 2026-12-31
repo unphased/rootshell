@@ -7,6 +7,26 @@ struct PaneFocusEffectSettingsView: View {
     @Setting(Settings.Shaders.paneFocusMoment) private var moment
     @Setting(Settings.Shaders.paneFocusStrength) private var strength
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    private let shaderManager = ShaderManager.shared
+
+    private enum Choice: Hashable {
+        case builtIn(PaneFocusEffect)
+        case shader(UUID)
+    }
+
+    private var choice: Binding<Choice> {
+        Binding {
+            shaderManager.focusShader.map { .shader($0.id) } ?? .builtIn(effect)
+        } set: { choice in
+            switch choice {
+            case .builtIn(let builtIn):
+                shaderManager.turnOffFocusShaders()
+                effect = builtIn
+            case .shader(let id):
+                shaderManager.setEnabled(id, true)
+            }
+        }
+    }
 
     var body: some View {
         List {
@@ -20,7 +40,11 @@ struct PaneFocusEffectSettingsView: View {
                 if reduceMotion {
                     Text("Pane focus effects are paused while Reduce Motion is on.")
                 } else {
-                    Text("Tap a pane to move the focus.")
+                    if shaderManager.focusShader == nil {
+                        Text("Tap a pane to move the focus.")
+                    } else {
+                        Text("Your shader plays in the terminal, not in this preview.")
+                    }
                 }
             }
 
@@ -42,7 +66,7 @@ struct PaneFocusEffectSettingsView: View {
             .disabled(effect == .off)
 
             Section {
-                Picker("Pane Focus Effects", selection: $effect) {
+                Picker("Pane Focus Effects", selection: choice) {
                     ForEach(PaneFocusEffect.allCases, id: \.self) { choice in
                         VStack(alignment: .leading, spacing: 2) {
                             Text(choice.title)
@@ -52,14 +76,23 @@ struct PaneFocusEffectSettingsView: View {
                                     .themedForeground(.secondary)
                             }
                         }
-                        .tag(choice)
+                        .tag(Choice.builtIn(choice))
+                    }
+                    ForEach(shaderManager.focusShaders) { shader in
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(shader.name)
+                            Text("Your shader")
+                                .font(.caption)
+                                .themedForeground(.secondary)
+                        }
+                        .tag(Choice.shader(shader.id))
                     }
                 }
                 .pickerStyle(.inline)
                 .labelsHidden()
                 .themedRow()
             } footer: {
-                Text("Plays when the focus moves between split or floating panes. Colors follow the Split Focus Border.")
+                Text("Plays when the focus moves between split or floating panes. Colors follow the Split Focus Border. Add your own in Custom Shaders.")
             }
         }
         .themedList()

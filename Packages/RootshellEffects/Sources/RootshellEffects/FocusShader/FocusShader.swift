@@ -41,6 +41,11 @@ public nonisolated enum FocusShader {
         """
     }
 
+    /// The shaders to run once `id` is turned on. Only one may play on focus.
+    public static func enabling<ID: Hashable>(_ id: ID, in enabled: Set<ID>, focusShaders: Set<ID>) -> Set<ID> {
+        (focusShaders.contains(id) ? enabled.subtracting(focusShaders) : enabled).union([id])
+    }
+
     /// Mistakes that would make the renderer drop the shader without a word.
     public static func problem(in source: String) -> Problem? {
         if !source.contains("mainImage") { return .noMainImage }

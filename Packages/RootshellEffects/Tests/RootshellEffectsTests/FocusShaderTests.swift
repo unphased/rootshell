@@ -31,6 +31,11 @@ struct FocusShaderTests {
         #expect(FocusShader.wrap(source, duration: 0.5) == source)
     }
 
+    @Test func onlyOneShaderPlaysOnFocus() {
+        #expect(FocusShader.enabling(2, in: [1, 9], focusShaders: [1, 2]) == [2, 9])
+        #expect(FocusShader.enabling(9, in: [1], focusShaders: [1, 2]) == [1, 9])
+    }
+
     @Test func problemsAreFoundBeforeSaving() {
         #expect(FocusShader.problem(in: shadertoy) == nil)
         #expect(FocusShader.problem(in: FocusShader.template) == nil)

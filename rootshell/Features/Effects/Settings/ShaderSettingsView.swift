@@ -64,7 +64,7 @@ struct ShaderSettingsView: View {
             } header: {
                 Text("Your Shaders")
             } footer: {
-                Text("Paste a shader from Shadertoy or import a GLSL file. Tap a shader to edit it or play it only when a pane gains focus. Configure cursor effects in Cursor settings.")
+                Text("Paste a shader from Shadertoy or import a GLSL file. Tap a shader to edit it or play it only when a pane gains focus, in place of the Pane Focus Effect. Configure cursor effects in Cursor settings.")
             }
 
             // Animation mode section (only shown if shaders are active)
@@ -166,13 +166,7 @@ struct ShaderSettingsView: View {
     private func customBinding(for shader: ShaderManager.CustomShader) -> Binding<Bool> {
         Binding(
             get: { shaderManager.enabledCustomShaderIDs.contains(shader.id) },
-            set: { enabled in
-                if enabled {
-                    shaderManager.enabledCustomShaderIDs.insert(shader.id)
-                } else {
-                    shaderManager.enabledCustomShaderIDs.remove(shader.id)
-                }
-            }
+            set: { shaderManager.setEnabled(shader.id, $0) }
         )
     }
 

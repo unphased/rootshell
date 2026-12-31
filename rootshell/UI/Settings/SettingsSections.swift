@@ -175,7 +175,7 @@ struct SettingsAppearanceSection: View {
                         Text("Pane Focus Effects")
                         SettingPinTag(Settings.Shaders.paneFocusEffect.erased)
                         Spacer()
-                        Text(paneFocusEffect.title)
+                        Text(ShaderManager.shared.focusShader?.name ?? paneFocusEffect.title)
                             .themedForeground(.secondary)
                             .font(.subheadline)
                     }
