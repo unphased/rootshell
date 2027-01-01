@@ -8,6 +8,7 @@
 
 import Foundation
 import Observation
+import UIKit
 
 /// Lightweight global revision counter bumped whenever any pane's project
 /// grouping inputs (`projectForGrouping` or `agentRow != nil`) change.
