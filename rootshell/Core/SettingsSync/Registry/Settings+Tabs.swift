@@ -249,6 +249,11 @@ nonisolated extension Settings {
             "tabSidebarTabsOnly", default: false, group: .sidebar, policy: .localByDefault,
             configKey: "tab-sidebar-tabs-only",
             title: String(localized: "Sidebar Shows Only Tabs", comment: "Setting title"))
+        /// Nested groups get a thin border each instead of deeper indentation.
+        static let groupOutlines = SettingKey(
+            "tabSidebarGroupOutlines", default: false, group: .sidebar, policy: .localByDefault,
+            configKey: "tab-sidebar-group-outlines",
+            title: String(localized: "Sidebar Group Outlines", comment: "Setting title"))
         static let pinned = SettingKey(
             "tabSidebarPinned", default: false, group: .sidebar, policy: .localByDefault,
             configKey: "tab-sidebar-pinned",
@@ -269,7 +274,7 @@ nonisolated extension Settings {
 
         static let all: [AnySettingDefinition] = [
             autoHideOnSelect.erased, rowLines.erased, textSize.erased, buttonSize.erased, density.erased, agentRowStyle.erased,
-            tabsOnly.erased, pinned.erased, translucent.erased,
+            tabsOnly.erased, groupOutlines.erased, pinned.erased, translucent.erased,
             dockedWidth.erased, collapsedGateways.erased, collapsedGroups.erased,
         ]
     }
