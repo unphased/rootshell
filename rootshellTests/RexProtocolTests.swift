@@ -1009,6 +1009,21 @@ final class RexProtocolTests: XCTestCase {
         XCTAssertEqual(press.map { keymap.press($0) }, .run(grow, prefix: []))
     }
 
+    func testMouseButtonsAreBoundWithAndWithoutModifiers() throws {
+        let back = RexBinding(keys: ["mouseback"], action: "back")
+        let forward = RexBinding(keys: ["ctrl+[MouseForward]"], action: "forward")
+        var keymap = RexKeymap(bindings: [back, forward])
+        XCTAssertTrue(keymap.hasMouseButtonBindings)
+        XCTAssertFalse(RexKeymap(bindings: [RexBinding(keys: ["ctrl+wheelup"], action: "grow")]).hasMouseButtonBindings)
+        func press(_ name: String, _ mods: String) throws -> RexKeymap.Outcome {
+            keymap.press(try XCTUnwrap(RexKeyPress(.named(name, mods: mods))))
+        }
+        XCTAssertEqual(try press("mouse_back", ""), .run(back, prefix: []))
+        XCTAssertEqual(try press("mouse_back", "ctrl"), .unbound)
+        XCTAssertEqual(try press("mouse_forward", "ctrl"), .run(forward, prefix: []))
+        XCTAssertEqual(try press("mouse_forward", ""), .unbound)
+    }
+
     func testWheelSequencesNeverTakeAKeyboardPrefixOrShadowASingleStep() throws {
         func binding(_ keys: [String]) -> RexBinding { RexBinding(keys: keys, action: RexBoundAction.forward) }
         let sequences = [binding(["alt+k", "alt+wheelup"]), binding(["ctrl+[WheelUp]", "a"])]

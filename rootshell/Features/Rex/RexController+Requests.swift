@@ -36,6 +36,9 @@ extension RexController {
             self.bindableServerActions = Set(result.actions.map(\.name))
             self.keymap = RexKeymap(bindings: result.bindings)
             self.keySequencePane = nil
+            #if targetEnvironment(macCatalyst)
+            if self.keymap.hasMouseButtonBindings { RexMouseButtonMonitor.installIfNeeded() }
+            #endif
             if self.keymap.hasWheelBindings { await channel.discoverWheelKeys() }
         }
     }

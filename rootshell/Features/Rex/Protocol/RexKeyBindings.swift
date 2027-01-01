@@ -123,6 +123,7 @@ nonisolated struct RexKeyStroke: Hashable, Sendable {
         "delete": "delete", "insert": "insert", "home": "home", "end": "end",
         "pageup": "page_up", "pagedown": "page_down",
         "wheelup": "wheel_up", "wheeldown": "wheel_down", "wheelleft": "wheel_left", "wheelright": "wheel_right",
+        "mouseback": "mouse_back", "mouseforward": "mouse_forward",
         "left": "arrow_left", "right": "arrow_right", "up": "arrow_up", "down": "arrow_down",
     ]
 
@@ -239,6 +240,9 @@ nonisolated struct RexKeymap: Sendable {
     private let entries: [Entry]
     private let wheelEntries: [Entry]
     var hasWheelBindings: Bool { !wheelEntries.isEmpty }
+    var hasMouseButtonBindings: Bool {
+        entries.contains { $0.strokes.contains { $0.key == .physical("mouse_back") || $0.key == .physical("mouse_forward") } }
+    }
     private var pending: [RexKeyStroke] = []
 
     var isEmpty: Bool { entries.isEmpty }

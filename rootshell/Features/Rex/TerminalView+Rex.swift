@@ -238,6 +238,16 @@ extension Ghostty.TerminalView {
         _ = controller.takeBoundKey(key, from: pane)
     }
 
+    /// A mouse side button, as a key of the focused pane. True when a binding
+    /// took it.
+    func takeRexMouseButton(_ name: String, down: Bool, flags: UIKeyModifierFlags) -> Bool {
+        guard let pane = session as? RexPaneSession, let controller = RexController.controller(for: self) else { return false }
+        let mods = Self.rexMods(ghosttyInputMods(from: ModTapManager.shared.logicalFlags(flags)))
+        var key = RexKey.named(name, mods: mods.wire)
+        if !down { key.action = "release" }
+        return controller.takeBoundKey(key, from: pane, beforeShortcuts: true)
+    }
+
     /// A key going up ends its hold, however its press was taken.
     func releaseRexBoundKey(_ keyCode: UIKeyboardHIDUsage) {
         RexController.controller(for: self)?.boundKeysDown.remove(RexKeyNames.name(hidUsage: keyCode.rawValue))
